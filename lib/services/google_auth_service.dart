@@ -46,22 +46,27 @@ class GoogleAuthService {
       throw const GoogleAuthException(
           'La connexion Google sera bientôt disponible sur cet appareil.');
     final config = await configuration();
-    final clientId = config['serverClientId'] as String?;
-    if (config['enabled'] != true || clientId == null) {
+    final clientId = config[‘serverClientId’] as String?;
+    if (config[‘enabled’] != true || clientId == null) {
       throw const GoogleAuthException(
-          'La connexion Google est momentanément indisponible. Utilisez votre email et votre PIN.');
+          ‘La connexion Google est momentanément indisponible. Utilisez votre email et votre PIN.’);
     }
     try {
       String? nativeClientId;
-      if (defaultTargetPlatform == TargetPlatform.iOS) {
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        // androidClientId est le client OAuth natif Android (lié au package +
+        // SHA-1 de signature). serverClientId (blm20...) sert uniquement
+        // d’audience pour le token validé par le backend.
+        nativeClientId = config[‘androidClientId’] as String?;
+      } else if (defaultTargetPlatform == TargetPlatform.iOS) {
         final native = await _nativeConfiguration();
-        nativeClientId = native['clientId'] as String?;
+        nativeClientId = native[‘clientId’] as String?;
         if (nativeClientId == null ||
             nativeClientId.isEmpty ||
-            native['urlSchemeConfigured'] != true) {
+            native[‘urlSchemeConfigured’] != true) {
           throw const GoogleAuthException(
-              'Google n’est pas encore configuré pour cette version iPhone. Utilisez votre PIN ou le déverrouillage local.',
-              'GOOGLE_IOS_NOT_CONFIGURED');
+              ‘Google n’est pas encore configuré pour cette version iPhone. Utilisez votre PIN ou le déverrouillage local.’,
+              ‘GOOGLE_IOS_NOT_CONFIGURED’);
         }
       }
       final token = await _authenticate(clientId, nativeClientId);
