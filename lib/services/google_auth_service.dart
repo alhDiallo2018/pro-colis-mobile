@@ -127,6 +127,10 @@ class GoogleAuthService {
       _request('/auth/google/phone-otp',
           {'challengeToken': challenge, 'phone': phone});
 
+  Future<Map<String, dynamic>> sendEmailOtp(String challenge, String phone) =>
+      _request('/auth/google/email-otp',
+          {'challengeToken': challenge, 'phone': phone});
+
   Future<Map<String, dynamic>> register(Map<String, dynamic> data) =>
       _request('/auth/google/register', data);
 

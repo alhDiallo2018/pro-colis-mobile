@@ -108,7 +108,7 @@ class _GoogleCompletionScreenState
     if (_cooldown > 0 ||
         (!resend && !(_form.currentState?.validate() ?? false))) return;
     await _run(() async {
-      await ref.read(googleAuthServiceProvider).sendOtp(_token, _fullPhone);
+      await ref.read(googleAuthServiceProvider).sendEmailOtp(_token, _fullPhone);
       if (!mounted) return;
       setState(() {
         _codeSent = true;
@@ -206,7 +206,7 @@ class _GoogleCompletionScreenState
                                 _linking
                                     ? 'Saisissez le PIN de votre compte SendProcolis pour y associer Google.'
                                     : _codeSent
-                                        ? 'Saisissez le code envoyé au $_fullPhone, puis choisissez votre PIN à 6 chiffres.'
+                                        ? 'Saisissez le code envoyé à ${widget.challenge['email']}, puis choisissez votre PIN à 6 chiffres.'
                                         : 'Encore quelques informations pour préparer vos envois et vos livraisons.',
                                 style: TextStyle(
                                     color: AppTheme.textSecondary,
@@ -321,12 +321,12 @@ class _GoogleCompletionScreenState
                                                   6)
                                             ],
                                             decoration: const InputDecoration(
-                                                labelText: 'Code reçu par SMS'),
+                                                labelText: 'Code reçu par email'),
                                             validator: (value) => RegExp(
                                                         r'^\d{6}$')
                                                     .hasMatch(value ?? '')
                                                 ? null
-                                                : 'Saisissez les 6 chiffres du SMS'),
+                                                : 'Saisissez les 6 chiffres reçus par email'),
                                         TextButton(
                                             onPressed: disabled || _cooldown > 0
                                                 ? null
@@ -402,7 +402,7 @@ class _GoogleCompletionScreenState
                                               ? 'Créer mon compte'
                                               : _cooldown > 0
                                                   ? 'Recevoir le code dans ${_cooldown}s'
-                                                  : 'Recevoir le code SMS',
+                                                  : 'Recevoir le code par email',
                                   block: true,
                                   size: PcButtonSize.lg,
                                   loading: _busy,
