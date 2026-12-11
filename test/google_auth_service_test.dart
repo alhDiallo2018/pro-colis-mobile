@@ -133,6 +133,37 @@ void main() {
   });
 
   test(
+      'Android — webClientId prime sur serverClientId (scénario production : les deux présents)',
+      () async {
+    // Régression : le backend retourne serverClientId = client Android (compat descendante)
+    // ET webClientId = client Web. google_sign_in_android v7+ passe serverClientId à
+    // GetSignInWithGoogleOption.Builder(), qui exige un client Web. Sans cette priorité,
+    // Google retourne "You must use a Web client as the server client ID."
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final dio = transport((o) => jsonBody(o.path.endsWith('/config')
+        ? {
+            'success': true,
+            'enabled': true,
+            'serverClientId': 'android-client.apps.googleusercontent.com',
+            'webClientId': 'web-client.apps.googleusercontent.com',
+            'androidClientId': 'android-client.apps.googleusercontent.com',
+          }
+        : {'success': true, ...challenge}));
+    final service = GoogleAuthService(
+        client: ApiClient(dioOverride: dio),
+        authenticate: (server, client) async {
+          expect(server, 'web-client.apps.googleusercontent.com',
+              reason: 'serverClientId doit être le client Web, jamais le client Android');
+          expect(client, 'android-client.apps.googleusercontent.com',
+              reason: 'androidClientId transmis comme clientId (ignoré par le plugin Android 7.x)');
+          return 'token';
+        });
+    expect((await service.signIn())!['status'], 'profile_required');
+    dio.close();
+  });
+
+  test(
       'un autre compte Google efface la biométrie précédente et garde le PIN comme repli',
       () async {
     const storage = FlutterSecureStorage();
